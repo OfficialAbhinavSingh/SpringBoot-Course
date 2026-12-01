@@ -26,6 +26,9 @@ Same layering as developers (controller -> service interface -> `Impl`, in-memor
 | POST | `/api/v1/projects` | `create()` (returns 201) |
 | GET | `/api/v1/projects` | `getAllProjects()` |
 | GET | `/api/v1/projects/search?skill=Java` | `getProjectsBySkill()` (case-insensitive) |
+| GET | `/api/v1/projects/{id}` | `getProjectById()` (404 if missing) |
+| GET | `/api/v1/projects/developer/{developerId}` | `getAllProjectsForDeveloper()` (projects owned by that developer) |
+| PUT | `/api/v1/projects/{id}` | `updateProject()` (only fields sent are changed, 404 if missing) |
 
 ```bash
 P=localhost:8080/api/v1/projects
@@ -33,6 +36,9 @@ curl -X POST $P -H 'Content-Type: application/json' \
   -d '{"title":"Hackathon Matcher","description":"Find teammates by skill","ownerId":1,"techStack":["Java","Spring Boot"]}'
 curl $P
 curl "$P/search?skill=java"
+curl $P/1
+curl $P/developer/1
+curl -X PUT $P/1 -H 'Content-Type: application/json' -d '{"status":"IN_PROGRESS","techStack":["Java","Spring Boot","React"]}'
 ```
 
 ## Run

@@ -38,4 +38,32 @@ public class ProjectController {
     public List<Project> getProjectsBySkill(@RequestParam String skill) {
         return projectService.getProjectsBySkill(skill);
     }
+
+    // GET /api/v1/projects/5
+    @GetMapping("/{id}")
+    public ResponseEntity<Project> getProjectById(@PathVariable Long id) {
+        Project project = projectService.getProjectById(id);
+
+        if (project == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        }
+        return ResponseEntity.ok(project);
+    }
+
+    // GET /api/v1/projects/developer/1  -> all projects owned by developer 1
+    @GetMapping("/developer/{developerId}")
+    public List<Project> getAllProjectsForDeveloper(@PathVariable Long developerId) {
+        return projectService.getAllProjectsForDeveloper(developerId);
+    }
+
+    // PUT /api/v1/projects/5
+    @PutMapping("/{id}")
+    public ResponseEntity<Project> updateProject(@PathVariable Long id, @RequestBody Project project) {
+        Project updatedProject = projectService.updateProject(id, project);
+
+        if (updatedProject == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        }
+        return ResponseEntity.ok(updatedProject);
+    }
 }

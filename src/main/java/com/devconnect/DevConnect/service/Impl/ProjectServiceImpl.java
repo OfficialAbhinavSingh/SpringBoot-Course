@@ -53,4 +53,52 @@ public class ProjectServiceImpl implements ProjectService {
         return projectsWithSkill;
     }
 
+    @Override
+    public Project getProjectById(Long projectId) {
+        // null means "not found"; the controller turns that into a 404
+        return projectStore.get(projectId);
+    }
+
+    @Override
+    public List<Project> getAllProjectsForDeveloper(Long developerId) {
+
+        List<Project> developerProjects = new ArrayList<>();
+
+        for (Project project : projectStore.values()) {
+            if (developerId.equals(project.getOwnerId())) {
+                developerProjects.add(project);
+            }
+        }
+        return developerProjects;
+    }
+
+    @Override
+    public Project updateProject(Long projectId, Project updatedProject) {
+        Project existingProject = projectStore.get(projectId);
+
+        if (existingProject == null) {
+            return null;
+        }
+
+        // Only change the fields that were sent in the request body.
+        // id and createdAt never change.
+        if (updatedProject.getTitle() != null) {
+            existingProject.setTitle(updatedProject.getTitle());
+        }
+        if (updatedProject.getDescription() != null) {
+            existingProject.setDescription(updatedProject.getDescription());
+        }
+        if (updatedProject.getStatus() != null) {
+            existingProject.setStatus(updatedProject.getStatus());
+        }
+        if (updatedProject.getOwnerId() != null) {
+            existingProject.setOwnerId(updatedProject.getOwnerId());
+        }
+        if (!updatedProject.getTechStack().isEmpty()) {
+            existingProject.setTechStack(updatedProject.getTechStack());
+        }
+
+        return existingProject;
+    }
+
 }

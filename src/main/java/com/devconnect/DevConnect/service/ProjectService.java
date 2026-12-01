@@ -12,4 +12,10 @@ public interface ProjectService {
 
     public List<Project> getProjectsBySkill(String skill);
 
+    public Project getProjectById(Long projectId);
+
+    public List<Project> getAllProjectsForDeveloper(Long developerId);
+
+    public Project updateProject(Long projectId, Project updatedProject);
+
 }

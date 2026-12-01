@@ -13,6 +13,28 @@ Code and notes from the SST "Intro to Spring Boot" course. The course builds one
 
 Upcoming: 23 Nov Modeling Projects, Skills, and Team Membership · 30 Nov Validation and Predictable API Errors · 1 Dec Finding Projects and Documenting the API
 
+## Homework: Project model
+
+Same layering as developers (controller -> service interface -> `Impl`, in-memory store):
+
+- `model/Project.java`, `model/ProjectStatus.java` (`OPEN`, `IN_PROGRESS`, `COMPLETED`, `CANCELLED`)
+- `controller/ProjectController.java`
+- `service/ProjectService.java`, `service/Impl/ProjectServiceImpl.java`
+
+| Method | Endpoint | Controller method |
+|---|---|---|
+| POST | `/api/v1/projects` | `create()` (returns 201) |
+| GET | `/api/v1/projects` | `getAllProjects()` |
+| GET | `/api/v1/projects/search?skill=Java` | `getProjectsBySkill()` (case-insensitive) |
+
+```bash
+P=localhost:8080/api/v1/projects
+curl -X POST $P -H 'Content-Type: application/json' \
+  -d '{"title":"Hackathon Matcher","description":"Find teammates by skill","ownerId":1,"techStack":["Java","Spring Boot"]}'
+curl $P
+curl "$P/search?skill=java"
+```
+
 ## Run
 
 Needs Java 17+.

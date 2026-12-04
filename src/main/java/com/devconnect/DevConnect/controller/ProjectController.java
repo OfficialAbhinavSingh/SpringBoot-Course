@@ -7,63 +7,98 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
-@RequestMapping("/api/v1/projects")
 @RestController
+@RequestMapping("/api/v1/projects")
 public class ProjectController {
 
-    ProjectService projectService;
+    private final ProjectService projectService;
 
-    // Constructor injection: Spring passes in the ProjectServiceImpl bean
     public ProjectController(ProjectService projectService) {
         this.projectService = projectService;
     }
 
-    // POST /api/v1/projects
-    @PostMapping
-    public ResponseEntity<Project> create(@RequestBody Project project) {
-        Project newProject = projectService.createProject(project);
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(newProject);
-    }
-
-    // GET /api/v1/projects
     @GetMapping
-    public List<Project> getAllProjects() {
-        return projectService.getAllProjects();
+    public ResponseEntity<List<Project>> getAllProjects() {
+
+        List<Project> projects = projectService.getAllProjects();
+
+        if(projects == null || projects.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+
+        return ResponseEntity.ok(projects);
     }
 
-    // GET /api/v1/projects/search?skill=Java
-    @GetMapping("/search")
-    public List<Project> getProjectsBySkill(@RequestParam String skill) {
-        return projectService.getProjectsBySkill(skill);
-    }
-
-    // GET /api/v1/projects/5
     @GetMapping("/{id}")
     public ResponseEntity<Project> getProjectById(@PathVariable Long id) {
         Project project = projectService.getProjectById(id);
 
-        if (project == null) {
+        if(project == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
         }
+
         return ResponseEntity.ok(project);
     }
 
-    // GET /api/v1/projects/developer/1  -> all projects owned by developer 1
-    @GetMapping("/developer/{developerId}")
-    public List<Project> getAllProjectsForDeveloper(@PathVariable Long developerId) {
-        return projectService.getAllProjectsForDeveloper(developerId);
-    }
+    @GetMapping("/search")
+    public ResponseEntity<List<Project>> getProjectsBySkill(@RequestParam String skill) {
+        List<Project> projects = projectService.getProjectsBySkill(skill);
 
-    // PUT /api/v1/projects/5
-    @PutMapping("/{id}")
-    public ResponseEntity<Project> updateProject(@PathVariable Long id, @RequestBody Project project) {
-        Project updatedProject = projectService.updateProject(id, project);
-
-        if (updatedProject == null) {
+        if(projects == null || projects.isEmpty()) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
         }
-        return ResponseEntity.ok(updatedProject);
+
+        return ResponseEntity.ok(projects);
     }
+
+    @GetMapping("/developers/{id}")
+    public ResponseEntity<List<Project>> getProjectsByDeveloperId(@PathVariable Long id) {
+        List<Project> projects = projectService.getProjectsByDeveloperId(id);
+
+        if(projects == null || projects.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        }
+
+        return ResponseEntity.ok(projects);
+    }
+
+    @PostMapping
+    public ResponseEntity<Project> createProject(@RequestBody Project project) {
+        Project newProject = projectService.createProject(project);
+
+        if(newProject == null) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).build();
+        }
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(newProject);
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<Project> replaceProject(@PathVariable Long id, @RequestBody Project project) {
+        Project updatedProject = projectService.replaceProject(id, project);
+
+        if(updatedProject == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        }
+
+        return ResponseEntity.ok().body(updatedProject);
+    }
+
+    @PatchMapping("/{id}")
+    public ResponseEntity<Project> updateProject(@PathVariable Long id,
+                                                 @RequestBody Map<String, Object> updatedValues) {
+        Project updatedProject = projectService.updateProject(id, updatedValues);
+
+        if(updatedProject == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        }
+
+        return ResponseEntity.ok().body(updatedProject);
+    }
+
+
+
 }

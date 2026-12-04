@@ -1,82 +1,81 @@
 package com.devconnect.DevConnect.model;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 
 public class Project {
-    private Long id;
-    private String title;
+
+    private Long projectId;
+    private String projectTitle;
     private String description;
-    private ProjectStatus status;
-    private Long ownerId;               // id of the Developer who created the project
-    private List<String> techStack;     // skills the project needs, e.g. ["Java", "React"]
+    private List<String> skills;
+    private Long ownerId;
+    private String githubUrl;
+    private List<Long> members;
     private LocalDateTime createdAt;
 
-    public Project() {
-        this.status = ProjectStatus.OPEN;
-        this.techStack = new ArrayList<>();
-        this.createdAt = LocalDateTime.now();
+
+    public Long getProjectId() {
+        return projectId;
     }
 
-    public Project(String title, String description, Long ownerId) {
-        this();
-        this.title = title;
-        this.description = description;
-        this.ownerId = ownerId;
+    public void setProjectId(Long projectId) {
+        this.projectId = projectId;
     }
 
-    public Long getId() {
-        return id;
-    }
-    public void setId(Long id) {
-        this.id = id;
+    public String getProjectTitle() {
+        return projectTitle;
     }
 
-    public String getTitle() {
-        return title;
-    }
-    public void setTitle(String title) {
-        this.title = title;
+    public void setProjectTitle(String projectTitle) {
+        this.projectTitle = projectTitle;
     }
 
     public String getDescription() {
         return description;
     }
+
     public void setDescription(String description) {
         this.description = description;
     }
 
-    public ProjectStatus getStatus() {
-        return status;
+    public List<String> getSkills() {
+        return skills;
     }
-    public void setStatus(ProjectStatus status) {
-        this.status = status;
+
+    public void setSkills(List<String> skills) {
+        this.skills = skills;
     }
 
     public Long getOwnerId() {
         return ownerId;
     }
+
     public void setOwnerId(Long ownerId) {
         this.ownerId = ownerId;
     }
 
-    public List<String> getTechStack() {
-        return techStack;
-    }
-    // Store a copy so the caller's list can't change ours, and never store null
-    public void setTechStack(List<String> techStack) {
-        this.techStack = new ArrayList<>();
-        if (techStack != null) {
-            this.techStack.addAll(techStack);
-        }
+    public String getGithubUrl() {
+        return githubUrl;
     }
 
-    public void addSkill(String skill) {
-        this.techStack.add(skill);
+    public void setGithubUrl(String githubUrl) {
+        this.githubUrl = githubUrl;
+    }
+
+    public List<Long> getMembers() {
+        return members;
+    }
+
+    public void setMembers(List<Long> members) {
+        this.members = members;
     }
 
     public LocalDateTime getCreatedAt() {
         return createdAt;
+    }
+
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
     }
 }

@@ -15,30 +15,31 @@ Upcoming: 23 Nov Modeling Projects, Skills, and Team Membership · 30 Nov Valida
 
 ## Homework: Project model
 
-Same layering as developers (controller -> service interface -> `Impl`, in-memory store):
+Aligned with the teacher's repo (same names and routes). Same layering as developers (controller -> service interface -> `Impl`, in-memory store):
 
-- `model/Project.java`, `model/ProjectStatus.java` (`OPEN`, `IN_PROGRESS`, `COMPLETED`, `CANCELLED`)
+- `model/Project.java` (`projectId`, `projectTitle`, `description`, `skills`, `ownerId`, `githubUrl`, `members`, `createdAt`)
 - `controller/ProjectController.java`
 - `service/ProjectService.java`, `service/Impl/ProjectServiceImpl.java`
 
-| Method | Endpoint | Controller method |
+| Method | Endpoint | Behaviour |
 |---|---|---|
-| POST | `/api/v1/projects` | `create()` (returns 201) |
-| GET | `/api/v1/projects` | `getAllProjects()` |
-| GET | `/api/v1/projects/search?skill=Java` | `getProjectsBySkill()` (case-insensitive) |
-| GET | `/api/v1/projects/{id}` | `getProjectById()` (404 if missing) |
-| GET | `/api/v1/projects/developer/{developerId}` | `getAllProjectsForDeveloper()` (projects owned by that developer) |
-| PUT | `/api/v1/projects/{id}` | `updateProject()` (only fields sent are changed, 404 if missing) |
+| GET | `/api/v1/projects` | all projects (404 if none) |
+| GET | `/api/v1/projects/{id}` | one project (404 if missing) |
+| GET | `/api/v1/projects/search?skill=Java` | by skill, case-insensitive (404 if none) |
+| GET | `/api/v1/projects/developers/{id}` | projects the developer owns or is a member of (404 if none) |
+| POST | `/api/v1/projects` | create (201; 409 if same title + owner exists) |
+| PUT | `/api/v1/projects/{id}` | replace (404 if missing) |
+| PATCH | `/api/v1/projects/{id}` | update only the fields sent (404 if missing) |
 
 ```bash
 P=localhost:8080/api/v1/projects
 curl -X POST $P -H 'Content-Type: application/json' \
-  -d '{"title":"Hackathon Matcher","description":"Find teammates by skill","ownerId":1,"techStack":["Java","Spring Boot"]}'
+  -d '{"projectTitle":"Hackathon Matcher","description":"Find teammates by skill","ownerId":1,"skills":["Java","Spring Boot"],"githubUrl":"https://github.com/x/y","members":[2]}'
 curl $P
 curl "$P/search?skill=java"
 curl $P/1
-curl $P/developer/1
-curl -X PUT $P/1 -H 'Content-Type: application/json' -d '{"status":"IN_PROGRESS","techStack":["Java","Spring Boot","React"]}'
+curl $P/developers/1
+curl -X PATCH $P/1 -H 'Content-Type: application/json' -d '{"skills":["Java","Spring Boot","React"]}'
 ```
 
 ## Run

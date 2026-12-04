@@ -1,20 +1,39 @@
 package com.devconnect.DevConnect.model;
 
+import jakarta.persistence.*;
+
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+// @Entity: this class maps to a table (developer); each field becomes a column
+@Entity
 public class Developer {
-    private Long id;
+
+    // Primary key; PostgreSQL generates the value (replaces the old AtomicLong counter)
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long developerId;
+
     private String name;
+
+    // unique = true -> the database rejects a second row with the same value
+    @Column(unique = true)
     private String email;
+
+    @Column(unique = true)
     private String phoneNumber;
+
     private String bio;
+
+    // a list of strings is stored in its own table (developer_skills)
+    @ElementCollection(fetch = FetchType.EAGER)
     private List<String> skills;
     private String linkedInURL;
     private String gitHubURL;
     private LocalDateTime createdAt;
 
+    // No-arg constructor: required by JPA so Hibernate can build objects from rows
     public Developer() {
         this.createdAt = LocalDateTime.now();
     }
@@ -27,12 +46,12 @@ public class Developer {
         this.skills = new ArrayList<>();
     }
 
-    public Long getId() {
-        return id;
+    public Long getDeveloperId() {
+        return developerId;
     }
 
-    public void setId(Long id) {
-        this.id = id;
+    public void setDeveloperId(Long developerId) {
+        this.developerId = developerId;
     }
 
     public String getName() {

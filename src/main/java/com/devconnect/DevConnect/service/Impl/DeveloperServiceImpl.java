@@ -1,95 +1,69 @@
 package com.devconnect.DevConnect.service.Impl;
 
 import com.devconnect.DevConnect.model.Developer;
+import com.devconnect.DevConnect.repository.DeveloperRepository;
 import com.devconnect.DevConnect.service.DeveloperService;
-import org.springframework.stereotype.Component;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
 
 @Service
 public class DeveloperServiceImpl implements DeveloperService {
 
-    // ─── In-Memory Storage ────────────────────────────────────────
-    // ConcurrentHashMap is thread-safe — safe for concurrent requests
-    // AtomicLong is thread-safe for ID generation
-    // WARNING: All data is lost when the server restarts!
-    private final Map<Long, Developer> developerStore = new ConcurrentHashMap<>();
-    private final AtomicLong counter = new AtomicLong(1);
+    // Data now lives in PostgreSQL; the repository replaces the in-memory map and counter.
+    private final DeveloperRepository developerRepository;
+
+    public DeveloperServiceImpl(DeveloperRepository developerRepository) {
+        this.developerRepository = developerRepository;
+    }
 
     @Override
     public List<Developer> getAllDevelopers() {
-        return new ArrayList<>(developerStore.values());
+        return developerRepository.findAll();
     }
 
     @Override
     public Developer getDeveloperById(Long developerId) {
-        if (!developerStore.containsKey(developerId)) {
-            return new Developer();
-        }
-
-        return developerStore.get(developerId);
-
+        return developerRepository.findById(developerId).orElse(new Developer());
     }
 
     @Override
     public List<Developer> getDevelopersBySkill(String skill) {
-
-        List<Developer> developersWithSkill = new ArrayList<>();
-
-        for(Developer developer : developerStore.values()) {
-            if(developer.getSkills().contains(skill)) {
-                developersWithSkill.add(developer);
-            }
-        }
-        return developersWithSkill;
-
+        return developerRepository.findBySkillsContaining(skill);
     }
 
     @Override
     public Developer createDeveloper(Developer newDeveloper) {
 
+        // Friendly pre-check; the unique constraints on the columns are the real guarantee.
         if (getDeveloperByEmail(newDeveloper.getEmail()) != null ||
-        getDeveloperByPhone(newDeveloper.getPhoneNumber()) != null) {
+                getDeveloperByPhone(newDeveloper.getPhoneNumber()) != null) {
             return null;
         }
 
-        newDeveloper.setId(counter.getAndIncrement());
-        if(newDeveloper.getId() > 3) {
-            newDeveloper.addSkill("React");
-            newDeveloper.addSkill("Java");
-        }
         newDeveloper.addSkill("JavaScript");
         newDeveloper.addSkill("Python");
         newDeveloper.addSkill("Numpy");
-        developerStore.put(newDeveloper.getId(), newDeveloper);
 
-
-        return newDeveloper;
+        try {
+            return developerRepository.save(newDeveloper);
+        } catch (DataIntegrityViolationException e) {
+            // two requests with the same email/phone raced past the pre-check
+            return null;
+        }
     }
 
     @Override
     public Developer getDeveloperByEmail(String email) {
-        for (Developer developer : developerStore.values()) {
-            if (email != null && email.equals(developer.getEmail())) {
-                return developer;
-            }
-        }
-        return null;
+        if (email == null) return null;
+        return developerRepository.findByEmail(email).orElse(null);
     }
 
     @Override
     public Developer getDeveloperByPhone(String phoneNo) {
-        for (Developer developer : developerStore.values()) {
-            if (phoneNo != null && phoneNo.equals(developer.getPhoneNumber())) {
-                return developer;
-            }
-        }
-        return null;
+        if (phoneNo == null) return null;
+        return developerRepository.findByPhoneNumber(phoneNo).orElse(null);
     }
 
 }

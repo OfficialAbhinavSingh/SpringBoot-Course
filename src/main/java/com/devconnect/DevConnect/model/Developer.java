@@ -27,7 +27,8 @@ public class Developer {
     private String bio;
 
     // a list of strings is stored in its own table (developer_skills)
-    @ElementCollection(fetch = FetchType.EAGER)
+    @ElementCollection(fetch = FetchType.LAZY)
+    @CollectionTable(name = "developer_skills")
     private List<String> skills;
     private String linkedInURL;
     private String gitHubURL;

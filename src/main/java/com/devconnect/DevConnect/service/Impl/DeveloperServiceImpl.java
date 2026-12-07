@@ -7,6 +7,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class DeveloperServiceImpl implements DeveloperService {
@@ -24,21 +25,23 @@ public class DeveloperServiceImpl implements DeveloperService {
     }
 
     @Override
-    public Developer getDeveloperById(Long developerId) {
-        return developerRepository.findById(developerId).orElse(new Developer());
+    public Developer getDeveloperById(Long developerId) { 
+        Optional<Developer> developer = developerRepository.findById(developerId);
+        return developer.orElse(null);
     }
 
     @Override
     public List<Developer> getDevelopersBySkill(String skill) {
-        return developerRepository.findBySkillsContaining(skill);
+        return developerRepository.getDeveloperBySkill(skill);
     }
 
     @Override
     public Developer createDeveloper(Developer newDeveloper) {
 
         // Friendly pre-check; the unique constraints on the columns are the real guarantee.
-        if (getDeveloperByEmail(newDeveloper.getEmail()) != null ||
-                getDeveloperByPhone(newDeveloper.getPhoneNumber()) != null) {
+        // One query instead of two: is this email OR phone number already taken?
+        if (developerRepository.existsByEmailOrPhoneNumber(
+                newDeveloper.getEmail(), newDeveloper.getPhoneNumber())) {
             return null;
         }
 

@@ -31,9 +31,8 @@ public class DeveloperServiceImpl implements DeveloperService {
     }
 
     @Override
-    public Developer getDeveloperById(Long developerId) { 
-        Optional<Developer> developer = developerRepository.findById(developerId);
-        return developer.orElse(null);
+    public Optional<Developer> getDeveloperById(Long developerId) {
+        return developerRepository.findById(developerId);
     }
 
     @Override
@@ -57,6 +56,8 @@ public class DeveloperServiceImpl implements DeveloperService {
         if (newDeveloper.getSkills() != null) {
             requested.addAll(newDeveloper.getSkills());
         }
+        requested.add(new Skill("React", null));
+        requested.add(new Skill("Java", null));
         requested.add(new Skill("JavaScript", null));
         requested.add(new Skill("Python", null));
         requested.add(new Skill("Numpy", null));
@@ -76,18 +77,6 @@ public class DeveloperServiceImpl implements DeveloperService {
             // two requests with the same email/phone raced past the pre-check
             return null;
         }
-    }
-
-    @Override
-    public Developer getDeveloperByEmail(String email) {
-        if (email == null) return null;
-        return developerRepository.findByEmail(email).orElse(null);
-    }
-
-    @Override
-    public Developer getDeveloperByPhone(String phoneNo) {
-        if (phoneNo == null) return null;
-        return developerRepository.findByPhoneNumber(phoneNo).orElse(null);
     }
 
     private Skill getOrCreateSkill(Skill skill) {

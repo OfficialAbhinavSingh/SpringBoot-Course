@@ -38,13 +38,15 @@ public class Developer {
             nullable = false)
     private String bio;
 
-    @ElementCollection(fetch =  FetchType.LAZY)
-    @CollectionTable(
+    // Many-to-many: a developer has many skills, a skill belongs to many developers.
+    // The join table developer_skills holds (developer_id, skill_id).
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
             name = "developer_skills",
-            joinColumns = @JoinColumn(name = "id", referencedColumnName = "developer_id"),
-            foreignKey = @ForeignKey(name = "develepor_skills_developer_fk")
+            joinColumns = @JoinColumn(name = "developer_id"),
+            inverseJoinColumns = @JoinColumn(name = "skill_id")
     )
-    private List<String> skills;
+    private List<Skill> skills;
 
     @Column(name = "linkedin_url")
     private String linkedInURL;
@@ -117,14 +119,14 @@ public class Developer {
     public void setBio(String bio) {
         this.bio = bio;
     }
-    public List<String> getSkills() {
+    public List<Skill> getSkills() {
         return skills;
     }
-//    public void setSkills(List<String> skills) {
+//    public void setSkills(List<Skill> skills) {
 //        this.skills = skills;
 //    }
 
-    public void addSkills(List<String> skills) {
+    public void addSkills(List<Skill> skills) {
         if(this.skills == null) {
             this.skills = new ArrayList<>();
         }
@@ -132,7 +134,7 @@ public class Developer {
         this.skills.addAll(skills);
     }
 
-    public void addSkill(String skill) {
+    public void addSkill(Skill skill) {
         if(this.skills == null) {
             this.skills = new ArrayList<>();
         }

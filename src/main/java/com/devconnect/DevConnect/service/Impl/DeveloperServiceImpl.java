@@ -1,11 +1,14 @@
 package com.devconnect.DevConnect.service.Impl;
 
 import com.devconnect.DevConnect.model.Developer;
+import com.devconnect.DevConnect.model.Skill;
 import com.devconnect.DevConnect.repository.DeveloperRepository;
+import com.devconnect.DevConnect.repository.SkillRepository;
 import com.devconnect.DevConnect.service.DeveloperService;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -15,8 +18,11 @@ public class DeveloperServiceImpl implements DeveloperService {
     // Data now lives in PostgreSQL; the repository replaces the in-memory map and counter.
     private final DeveloperRepository developerRepository;
 
-    public DeveloperServiceImpl(DeveloperRepository developerRepository) {
+    private final SkillRepository skillRepository;
+
+    public DeveloperServiceImpl(DeveloperRepository developerRepository, SkillRepository skillRepository) {
         this.developerRepository = developerRepository;
+        this.skillRepository = skillRepository;
     }
 
     @Override
@@ -45,9 +51,24 @@ public class DeveloperServiceImpl implements DeveloperService {
             return null;
         }
 
-        newDeveloper.addSkill("JavaScript");
-        newDeveloper.addSkill("Python");
-        newDeveloper.addSkill("Numpy");
+        // Skills are now rows in the skills table. Reuse a skill that already exists
+        // (matched by name) instead of creating "Java" again for every developer.
+        List<Skill> requested = new ArrayList<>();
+        if (newDeveloper.getSkills() != null) {
+            requested.addAll(newDeveloper.getSkills());
+        }
+        requested.add(new Skill("JavaScript", null));
+        requested.add(new Skill("Python", null));
+        requested.add(new Skill("Numpy", null));
+
+        newDeveloper.addSkills(new ArrayList<>());   // makes sure the list exists (null if none were sent)
+        newDeveloper.getSkills().clear();
+        for (Skill skill : requested) {
+            Skill saved = getOrCreateSkill(skill);
+            if (!newDeveloper.getSkills().contains(saved)) {
+                newDeveloper.addSkill(saved);
+            }
+        }
 
         try {
             return developerRepository.save(newDeveloper);
@@ -67,6 +88,11 @@ public class DeveloperServiceImpl implements DeveloperService {
     public Developer getDeveloperByPhone(String phoneNo) {
         if (phoneNo == null) return null;
         return developerRepository.findByPhoneNumber(phoneNo).orElse(null);
+    }
+
+    private Skill getOrCreateSkill(Skill skill) {
+        return skillRepository.findByNameIgnoreCase(skill.getName())
+                .orElseGet(() -> skillRepository.save(skill));
     }
 
 }

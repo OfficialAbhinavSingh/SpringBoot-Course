@@ -33,10 +33,10 @@ public interface DeveloperRepository extends JpaRepository<Developer, Long> {
 
 
     // Custom JPQL query: works on the entity (Developer) and its fields, not on table names.
-    // skills lives in the separate developer_skills table, so we JOIN to it.
+    // skills live in their own table (via developer_skills), so we JOIN to Skill and compare its name.
     // DISTINCT stops a developer showing up twice; LOWER makes "java" match "Java".
     @Query("SELECT DISTINCT d FROM Developer d " +
-            "JOIN d.skills s WHERE LOWER(s) = LOWER(:skill)")
-    public List<Developer> getDeveloperBySkill(@Param("skill") (String skill);
+            "JOIN d.skills s WHERE LOWER(s.name) = LOWER(:skillName)")
+    public List<Developer> getDeveloperBySkill(@Param("skillName") String skill);
 
 }

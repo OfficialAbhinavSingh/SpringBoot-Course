@@ -1,5 +1,6 @@
 package com.devconnect.DevConnect.service;
 
+import com.devconnect.DevConnect.dto.CreateDeveloperRequest;
 import com.devconnect.DevConnect.model.Developer;
 
 import java.util.List;
@@ -17,7 +18,7 @@ public interface DeveloperService {
 
     public List<Developer> getDevelopersBySkill(String skill);
 
-    public Developer createDeveloper(Developer newDeveloper);
+    public Developer createDeveloper(CreateDeveloperRequest request);
 
 
 

@@ -1,5 +1,7 @@
 package com.devconnect.DevConnect.controller;
 
+import com.devconnect.DevConnect.dto.CreateDeveloperRequest;
+import com.devconnect.DevConnect.dto.DeveloperResponse;
 import com.devconnect.DevConnect.model.Developer;
 import com.devconnect.DevConnect.service.DeveloperService;
 import com.devconnect.DevConnect.service.Impl.DeveloperServiceImpl;
@@ -61,14 +63,15 @@ public class DeveloperController {
     }
 
     @PostMapping
-    public ResponseEntity<Developer> createDeveloper(@RequestBody Developer developer) {
+    public ResponseEntity<DeveloperResponse> createDeveloper(
+            @RequestBody CreateDeveloperRequest createDeveloperRequest) {
 
-        Developer newDeveloper = developerService.createDeveloper(developer);
+        Developer newDeveloper = developerService.createDeveloper(createDeveloperRequest);
 
         if(newDeveloper == null) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).body(new Developer());
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(new DeveloperResponse());
         }
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(newDeveloper);
+        return ResponseEntity.status(HttpStatus.CREATED).body(DeveloperResponse.from(newDeveloper));
     }
 }

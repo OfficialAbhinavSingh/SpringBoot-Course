@@ -141,5 +141,26 @@ public class Developer {
         this.skills.add(skill);
     }
 
+    public String getLinkedInURL() {
+        return linkedInURL;
+    }
+    public void setLinkedInURL(String linkedInURL) {
+        this.linkedInURL = linkedInURL;
+    }
+
+    public String getGitHubURL() {
+        return gitHubURL;
+    }
+    public void setGitHubURL(String gitHubURL) {
+        this.gitHubURL = gitHubURL;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
 
 }

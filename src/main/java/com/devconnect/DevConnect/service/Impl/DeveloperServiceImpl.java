@@ -1,5 +1,6 @@
 package com.devconnect.DevConnect.service.Impl;
 
+import com.devconnect.DevConnect.dto.CreateDeveloperRequest;
 import com.devconnect.DevConnect.model.Developer;
 import com.devconnect.DevConnect.model.Skill;
 import com.devconnect.DevConnect.repository.DeveloperRepository;
@@ -41,20 +42,26 @@ public class DeveloperServiceImpl implements DeveloperService {
     }
 
     @Override
-    public Developer createDeveloper(Developer newDeveloper) {
+    public Developer createDeveloper(CreateDeveloperRequest request) {
 
         // Friendly pre-check; the unique constraints on the columns are the real guarantee.
         // One query instead of two: is this email OR phone number already taken?
         if (developerRepository.existsByEmailOrPhoneNumber(
-                newDeveloper.getEmail(), newDeveloper.getPhoneNumber())) {
+                request.getEmail(), request.getPhoneNumber())) {
             return null;
         }
+
+        // DTO -> entity: copy only the fields a client is allowed to set.
+        Developer newDeveloper = new Developer(request.getName(), request.getEmail(), request.getPhoneNumber());
+        newDeveloper.setBio(request.getBio());
+        newDeveloper.setLinkedInURL(request.getLinkedInURL());
+        newDeveloper.setGitHubURL(request.getGitHubURL());
 
         // Skills are now rows in the skills table. Reuse a skill that already exists
         // (matched by name) instead of creating "Java" again for every developer.
         List<Skill> requested = new ArrayList<>();
-        if (newDeveloper.getSkills() != null) {
-            requested.addAll(newDeveloper.getSkills());
+        for (String skillName : request.getSkills()) {
+            requested.add(new Skill(skillName, null));
         }
         requested.add(new Skill("React", null));
         requested.add(new Skill("Java", null));
@@ -62,8 +69,6 @@ public class DeveloperServiceImpl implements DeveloperService {
         requested.add(new Skill("Python", null));
         requested.add(new Skill("Numpy", null));
 
-        newDeveloper.addSkills(new ArrayList<>());   // makes sure the list exists (null if none were sent)
-        newDeveloper.getSkills().clear();
         for (Skill skill : requested) {
             Skill saved = getOrCreateSkill(skill);
             if (!newDeveloper.getSkills().contains(saved)) {

@@ -62,4 +62,13 @@ public interface DeveloperRepository extends JpaRepository<Developer, Long> {
             "phone_number = :phoneNumber", nativeQuery = true)
     Optional<Developer> findByEmailAndPhoneNumber(String email, String phoneNumber);
 
+    // ─── N+1 fix: JOIN FETCH ──────────────────────────────────────
+    // findAll() + reading d.getSkills() for each developer = 1 query + N queries.
+    // JOIN FETCH loads developers AND their skills in ONE query.
+    @Query("SELECT DISTINCT d FROM Developer d LEFT JOIN FETCH d.skills")
+    List<Developer> findAllWithSkills();
+
+    @Query("SELECT d FROM Developer d LEFT JOIN FETCH d.skills WHERE d.developerId = :id")
+    Optional<Developer> findByIdWithSkills(@Param("id") Long id);
+
 }

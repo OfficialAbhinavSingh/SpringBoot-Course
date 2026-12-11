@@ -1,46 +1,179 @@
 package com.devconnect.DevConnect.service.Impl;
 
+import com.devconnect.DevConnect.dto.project.CreateProjectRequestDTO;
+import com.devconnect.DevConnect.dto.project.PatchProjectRequestDTO;
+import com.devconnect.DevConnect.dto.project.ProjectResponseDTO;
+import com.devconnect.DevConnect.dto.project.UpdateProjectRequestDTO;
+import com.devconnect.DevConnect.model.Developer;
 import com.devconnect.DevConnect.model.Project;
+import com.devconnect.DevConnect.model.ProjectMember;
+import com.devconnect.DevConnect.model.ProjectMemberRole;
+import com.devconnect.DevConnect.model.Skill;
+import com.devconnect.DevConnect.repository.DeveloperRepository;
+import com.devconnect.DevConnect.repository.ProjectMemberRepository;
+import com.devconnect.DevConnect.repository.ProjectRepository;
+import com.devconnect.DevConnect.repository.SkillRepository;
 import com.devconnect.DevConnect.service.ProjectService;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 
+// @Transactional keeps the Hibernate session open while we map entities to DTOs,
+// so lazy fields (techStack, owner) can be read without a LazyInitializationException.
 @Service
+@Transactional
 public class ProjectServiceImpl implements ProjectService {
-    @Override
-    public List<Project> getAllProjects() {
-        return List.of();
+
+    private final ProjectRepository projectRepository;
+    private final ProjectMemberRepository projectMemberRepository;
+    private final DeveloperRepository developerRepository;
+    private final SkillRepository skillRepository;
+
+    public ProjectServiceImpl(ProjectRepository projectRepository,
+                              ProjectMemberRepository projectMemberRepository,
+                              DeveloperRepository developerRepository,
+                              SkillRepository skillRepository) {
+        this.projectRepository = projectRepository;
+        this.projectMemberRepository = projectMemberRepository;
+        this.developerRepository = developerRepository;
+        this.skillRepository = skillRepository;
     }
 
     @Override
-    public Project getProjectById(Long id) {
-        return null;
+    @Transactional(readOnly = true)
+    public List<ProjectResponseDTO> getAllProjects() {
+        return toResponses(projectRepository.findAll());
     }
 
     @Override
-    public List<Project> getProjectsBySkill(String skill) {
-        return List.of();
+    @Transactional(readOnly = true)
+    public ProjectResponseDTO getProjectById(Long id) {
+        return projectRepository.findById(id).map(this::toResponse).orElse(null);
     }
 
     @Override
-    public List<Project> getProjectsByDeveloperId(Long id) {
-        return List.of();
+    @Transactional(readOnly = true)
+    public List<ProjectResponseDTO> getProjectsBySkill(String skill) {
+        return toResponses(projectRepository.findByTechStackSkill(skill));
     }
 
     @Override
-    public Project createProject(Project project) {
-        return null;
+    @Transactional(readOnly = true)
+    public List<ProjectResponseDTO> getProjectsByDeveloperId(Long id) {
+        return toResponses(projectRepository.findAllForDeveloper(id));
     }
 
     @Override
-    public Project replaceProject(Long id, Project project) {
-        return null;
+    public ProjectResponseDTO createProject(CreateProjectRequestDTO request) {
+
+        Developer owner = developerRepository.findById(request.getOwnerId())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Owner developer " + request.getOwnerId() + " does not exist"));
+
+        // same title for the same owner -> controller returns 409
+        if (projectRepository.existsByProjectTitleIgnoreCaseAndOwner_DeveloperId(
+                request.getProjectTitle(), owner.getDeveloperId())) {
+            return null;
+        }
+
+        // DTO -> entity: copy only the fields a client is allowed to set.
+        Project project = new Project();
+        project.setProjectTitle(request.getProjectTitle());
+        project.setDescription(request.getDescription());
+        project.setGithubUrl(request.getGithubUrl());
+        project.setOwner(owner);
+        project.setTechStack(toSkills(request.getSkills()));
+
+        Project saved = projectRepository.save(project);
+
+        // the owner is also the first member of their project, with the OWNER role
+        projectMemberRepository.save(new ProjectMember(owner, saved, ProjectMemberRole.OWNER));
+
+        return toResponse(saved);
     }
 
     @Override
-    public Project updateProject(Long id, Map<String, Object> updatedValues) {
-        return null;
+    public ProjectResponseDTO replaceProject(Long id, UpdateProjectRequestDTO request) {
+        Project project = projectRepository.findById(id).orElse(null);
+        if (project == null) {
+            return null;
+        }
+
+        // PUT replaces every editable field; id, owner and createdAt stay.
+        project.setProjectTitle(request.getProjectTitle());
+        project.setDescription(request.getDescription());
+        project.setGithubUrl(request.getGithubUrl());
+        replaceTechStack(project, request.getSkills());
+
+        return toResponse(projectRepository.save(project));
+    }
+
+    @Override
+    public ProjectResponseDTO updateProject(Long id, PatchProjectRequestDTO request) {
+        Project project = projectRepository.findById(id).orElse(null);
+        if (project == null) {
+            return null;
+        }
+
+        // PATCH changes only the fields that were sent (not null).
+        if (request.getProjectTitle() != null) {
+            project.setProjectTitle(request.getProjectTitle());
+        }
+        if (request.getDescription() != null) {
+            project.setDescription(request.getDescription());
+        }
+        if (request.getGithubUrl() != null) {
+            project.setGithubUrl(request.getGithubUrl());
+        }
+        if (request.getSkills() != null) {
+            replaceTechStack(project, request.getSkills());
+        }
+
+        return toResponse(projectRepository.save(project));
+    }
+
+    // ─── helpers ──────────────────────────────────────────────────
+
+    private ProjectResponseDTO toResponse(Project project) {
+        return ProjectResponseDTO.from(project, projectMemberRepository.countByProject(project));
+    }
+
+    private List<ProjectResponseDTO> toResponses(List<Project> projects) {
+        return projects.stream().map(this::toResponse).toList();
+    }
+
+    // Project.setTechStack() only appends, so to REPLACE we clear the list first.
+    private void replaceTechStack(Project project, List<String> skillNames) {
+        List<Skill> skills = toSkills(skillNames);
+        if (project.getTechStack() == null) {
+            project.setTechStack(skills);
+        } else {
+            project.getTechStack().clear();
+            project.getTechStack().addAll(skills);
+        }
+    }
+
+    // skill names -> shared Skill rows (reuse by name, create when new), no duplicates
+    private List<Skill> toSkills(List<String> skillNames) {
+        List<Skill> skills = new ArrayList<>();
+        if (skillNames == null) {
+            return skills;
+        }
+        for (String name : new LinkedHashSet<>(skillNames)) {
+            if (name == null || name.isBlank()) {
+                continue;
+            }
+            Skill skill = skillRepository.findByNameIgnoreCase(name.trim())
+                    .orElseGet(() -> skillRepository.save(new Skill(name.trim(), "General")));
+            if (!skills.contains(skill)) {
+                skills.add(skill);
+            }
+        }
+        return skills;
     }
 }

@@ -12,7 +12,7 @@ import java.util.List;
  * the public contract. Skills are flattened to names, so the client never sees
  * Skill ids or the Skill -> developers back-reference.
  */
-public class DeveloperResponse {
+public class DeveloperResponseDTO {
 
     private Long developerId;
     private String name;
@@ -25,11 +25,11 @@ public class DeveloperResponse {
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
-    public DeveloperResponse() {}
+    public DeveloperResponseDTO() {}
 
-    // The one place where Developer (entity) -> DeveloperResponse mapping lives.
-    public static DeveloperResponse from(Developer developer) {
-        DeveloperResponse response = new DeveloperResponse();
+    // The one place where Developer (entity) -> DeveloperResponseDTO mapping lives.
+    public static DeveloperResponseDTO from(Developer developer) {
+        DeveloperResponseDTO response = new DeveloperResponseDTO();
         response.developerId = developer.getDeveloperId();
         response.name = developer.getName();
         response.email = developer.getEmail();

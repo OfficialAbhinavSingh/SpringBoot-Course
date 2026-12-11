@@ -1,7 +1,7 @@
 package com.devconnect.DevConnect.service.Impl;
 
 import com.devconnect.DevConnect.dto.developer.CreateDeveloperRequestDTO;
-import com.devconnect.DevConnect.dto.developer.DeveloperResponse;
+import com.devconnect.DevConnect.dto.developer.DeveloperResponseDTO;
 import com.devconnect.DevConnect.model.Developer;
 import com.devconnect.DevConnect.model.Skill;
 import com.devconnect.DevConnect.repository.DeveloperRepository;
@@ -9,11 +9,15 @@ import com.devconnect.DevConnect.repository.SkillRepository;
 import com.devconnect.DevConnect.service.DeveloperService;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
 
+// @Transactional keeps the Hibernate session open while we map entities to DTOs,
+// so lazy collections (skills) can be read without a LazyInitializationException.
 @Service
+@Transactional
 public class DeveloperServiceImpl implements DeveloperService {
 
     private final DeveloperRepository developerRepository;
@@ -25,23 +29,31 @@ public class DeveloperServiceImpl implements DeveloperService {
     }
 
     @Override
-    public List<Developer> getAllDevelopers() {
+    @Transactional(readOnly = true)
+    public List<DeveloperResponseDTO> getAllDevelopers() {
         // JOIN FETCH: developers and their skills in one query (avoids N+1)
-        return developerRepository.findAllWithSkills();
+        return developerRepository.findAllWithSkills().stream()
+                .map(DeveloperResponseDTO::from)
+                .toList();
     }
 
     @Override
-    public Optional<Developer> getDeveloperById(Long developerId) {
-        return developerRepository.findByIdWithSkills(developerId);
+    @Transactional(readOnly = true)
+    public Optional<DeveloperResponseDTO> getDeveloperById(Long developerId) {
+        return developerRepository.findByIdWithSkills(developerId)
+                .map(DeveloperResponseDTO::from);
     }
 
     @Override
-    public List<Developer> getDevelopersBySkill(String skill) {
-        return developerRepository.getDeveloperBySkill(skill);
+    @Transactional(readOnly = true)
+    public List<DeveloperResponseDTO> getDevelopersBySkill(String skill) {
+        return developerRepository.getDeveloperBySkill(skill).stream()
+                .map(DeveloperResponseDTO::from)
+                .toList();
     }
 
     @Override
-    public DeveloperResponse createDeveloper(
+    public DeveloperResponseDTO createDeveloper(
             CreateDeveloperRequestDTO createDeveloperRequestDTO
     ) {
         // Friendly pre-check; the unique constraints on the columns are the real guarantee.
@@ -67,7 +79,7 @@ public class DeveloperServiceImpl implements DeveloperService {
 
         try {
             // entity -> response DTO
-            return DeveloperResponse.from(developerRepository.save(newDeveloper));
+            return DeveloperResponseDTO.from(developerRepository.save(newDeveloper));
         } catch (DataIntegrityViolationException e) {
             // two requests with the same email/phone raced past the pre-check
             return null;

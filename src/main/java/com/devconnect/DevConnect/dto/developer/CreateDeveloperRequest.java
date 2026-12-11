@@ -1,4 +1,4 @@
-package com.devconnect.DevConnect.dto;
+package com.devconnect.DevConnect.dto.developer;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -10,7 +10,8 @@ import java.util.List;
  */
 public class CreateDeveloperRequest {
 
-    private String name;
+    private String firstName;
+    private String lastName;
     private String email;
     private String phoneNumber;
     private String bio;
@@ -20,11 +21,18 @@ public class CreateDeveloperRequest {
 
     public CreateDeveloperRequest() {}
 
-    public String getName() {
-        return name;
+    public String getFirstName() {
+        return firstName;
     }
-    public void setName(String name) {
-        this.name = name;
+    public void setFirstName(String firstName) {
+        this.firstName = firstName;
+    }
+
+    public String getLastName() {
+        return lastName;
+    }
+    public void setLastName(String lastName) {
+        this.lastName = lastName;
     }
 
     public String getEmail() {

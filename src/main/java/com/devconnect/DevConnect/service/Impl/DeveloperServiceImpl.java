@@ -1,6 +1,6 @@
 package com.devconnect.DevConnect.service.Impl;
 
-import com.devconnect.DevConnect.dto.CreateDeveloperRequest;
+import com.devconnect.DevConnect.dto.developer.CreateDeveloperRequest;
 import com.devconnect.DevConnect.model.Developer;
 import com.devconnect.DevConnect.model.Skill;
 import com.devconnect.DevConnect.repository.DeveloperRepository;
@@ -52,7 +52,7 @@ public class DeveloperServiceImpl implements DeveloperService {
         }
 
         // DTO -> entity: copy only the fields a client is allowed to set.
-        Developer newDeveloper = new Developer(request.getName(), request.getEmail(), request.getPhoneNumber());
+        Developer newDeveloper = new Developer(fullName(request), request.getEmail(), request.getPhoneNumber());
         newDeveloper.setBio(request.getBio());
         newDeveloper.setLinkedInURL(request.getLinkedInURL());
         newDeveloper.setGitHubURL(request.getGitHubURL());
@@ -82,6 +82,13 @@ public class DeveloperServiceImpl implements DeveloperService {
             // two requests with the same email/phone raced past the pre-check
             return null;
         }
+    }
+
+    // The entity still stores one "name" column, so join the two DTO fields.
+    private String fullName(CreateDeveloperRequest request) {
+        String first = request.getFirstName() == null ? "" : request.getFirstName().trim();
+        String last = request.getLastName() == null ? "" : request.getLastName().trim();
+        return (first + " " + last).trim();
     }
 
     private Skill getOrCreateSkill(Skill skill) {

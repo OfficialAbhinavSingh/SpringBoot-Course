@@ -1,7 +1,7 @@
 package com.devconnect.DevConnect.controller;
 
-import com.devconnect.DevConnect.dto.CreateDeveloperRequest;
-import com.devconnect.DevConnect.dto.DeveloperResponse;
+import com.devconnect.DevConnect.dto.developer.CreateDeveloperRequest;
+import com.devconnect.DevConnect.dto.developer.DeveloperResponse;
 import com.devconnect.DevConnect.model.Developer;
 import com.devconnect.DevConnect.service.DeveloperService;
 import com.devconnect.DevConnect.service.Impl.DeveloperServiceImpl;

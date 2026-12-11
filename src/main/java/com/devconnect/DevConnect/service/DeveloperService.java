@@ -1,6 +1,6 @@
 package com.devconnect.DevConnect.service;
 
-import com.devconnect.DevConnect.dto.CreateDeveloperRequest;
+import com.devconnect.DevConnect.dto.developer.CreateDeveloperRequest;
 import com.devconnect.DevConnect.model.Developer;
 
 import java.util.List;

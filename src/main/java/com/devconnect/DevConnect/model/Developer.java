@@ -1,5 +1,6 @@
 package com.devconnect.DevConnect.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 
 import java.time.LocalDateTime;
@@ -38,8 +39,6 @@ public class Developer {
             nullable = false)
     private String bio;
 
-    // Many-to-many: a developer has many skills, a skill belongs to many developers.
-    // The join table developer_skills holds (developer_id, skill_id).
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
             name = "developer_skills",
@@ -62,6 +61,14 @@ public class Developer {
     @Column(name = "update_at",
             nullable = false)
     private LocalDateTime updatedAt;
+
+    @OneToMany(mappedBy = "developer", fetch =  FetchType.LAZY)
+    @JsonIgnore
+    private List<ProjectMember> projectsEnrolled;
+
+    @OneToMany(mappedBy = "owner", fetch =  FetchType.LAZY)
+    @JsonIgnore
+    private List<Project> projectsOwned;
 
     @PrePersist
     protected void onCreate() {
@@ -122,9 +129,6 @@ public class Developer {
     public List<Skill> getSkills() {
         return skills;
     }
-//    public void setSkills(List<Skill> skills) {
-//        this.skills = skills;
-//    }
 
     public void addSkills(List<Skill> skills) {
         if(this.skills == null) {
@@ -141,9 +145,11 @@ public class Developer {
         this.skills.add(skill);
     }
 
+
     public String getLinkedInURL() {
         return linkedInURL;
     }
+
     public void setLinkedInURL(String linkedInURL) {
         this.linkedInURL = linkedInURL;
     }
@@ -151,6 +157,7 @@ public class Developer {
     public String getGitHubURL() {
         return gitHubURL;
     }
+
     public void setGitHubURL(String gitHubURL) {
         this.gitHubURL = gitHubURL;
     }
@@ -163,4 +170,23 @@ public class Developer {
         return updatedAt;
     }
 
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+        this.updatedAt = updatedAt;
+    }
+
+    public List<ProjectMember> getProjectsEnrolled() {
+        return projectsEnrolled;
+    }
+
+    public void setProjectsEnrolled(List<ProjectMember> projectsEnrolled) {
+        this.projectsEnrolled = projectsEnrolled;
+    }
+
+    public List<Project> getProjectsOwned() {
+        return projectsOwned;
+    }
+
+    public void setProjectsOwned(List<Project> projectsOwned) {
+        this.projectsOwned = projectsOwned;
+    }
 }

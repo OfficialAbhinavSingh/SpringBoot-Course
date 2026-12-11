@@ -1,6 +1,7 @@
 package com.devconnect.DevConnect.service.Impl;
 
-import com.devconnect.DevConnect.dto.developer.CreateDeveloperRequest;
+import com.devconnect.DevConnect.dto.developer.CreateDeveloperRequestDTO;
+import com.devconnect.DevConnect.dto.developer.DeveloperResponse;
 import com.devconnect.DevConnect.model.Developer;
 import com.devconnect.DevConnect.model.Skill;
 import com.devconnect.DevConnect.repository.DeveloperRepository;
@@ -9,16 +10,13 @@ import com.devconnect.DevConnect.service.DeveloperService;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
 @Service
 public class DeveloperServiceImpl implements DeveloperService {
 
-    // Data now lives in PostgreSQL; the repository replaces the in-memory map and counter.
     private final DeveloperRepository developerRepository;
-
     private final SkillRepository skillRepository;
 
     public DeveloperServiceImpl(DeveloperRepository developerRepository, SkillRepository skillRepository) {
@@ -28,6 +26,7 @@ public class DeveloperServiceImpl implements DeveloperService {
 
     @Override
     public List<Developer> getAllDevelopers() {
+        // JOIN FETCH: developers and their skills in one query (avoids N+1)
         return developerRepository.findAllWithSkills();
     }
 
@@ -42,58 +41,43 @@ public class DeveloperServiceImpl implements DeveloperService {
     }
 
     @Override
-    public Developer createDeveloper(CreateDeveloperRequest request) {
-
+    public DeveloperResponse createDeveloper(
+            CreateDeveloperRequestDTO createDeveloperRequestDTO
+    ) {
         // Friendly pre-check; the unique constraints on the columns are the real guarantee.
-        // One query instead of two: is this email OR phone number already taken?
         if (developerRepository.existsByEmailOrPhoneNumber(
-                request.getEmail(), request.getPhoneNumber())) {
+                createDeveloperRequestDTO.getEmail(),
+                createDeveloperRequestDTO.getPhoneNumber())) {
             return null;
         }
 
         // DTO -> entity: copy only the fields a client is allowed to set.
-        Developer newDeveloper = new Developer(fullName(request), request.getEmail(), request.getPhoneNumber());
-        newDeveloper.setBio(request.getBio());
-        newDeveloper.setLinkedInURL(request.getLinkedInURL());
-        newDeveloper.setGitHubURL(request.getGitHubURL());
+        Developer newDeveloper = new Developer(
+                createDeveloperRequestDTO.getName(),
+                createDeveloperRequestDTO.getEmail(),
+                createDeveloperRequestDTO.getPhoneNumber());
+        newDeveloper.setBio(createDeveloperRequestDTO.getBio());
+        newDeveloper.setGitHubURL(createDeveloperRequestDTO.getGithubUrl());
+        newDeveloper.setLinkedInURL(createDeveloperRequestDTO.getLinkedInUrl());
 
-        // Skills are now rows in the skills table. Reuse a skill that already exists
-        // (matched by name) instead of creating "Java" again for every developer.
-        List<Skill> requested = new ArrayList<>();
-        for (String skillName : request.getSkills()) {
-            requested.add(new Skill(skillName, null));
-        }
-        requested.add(new Skill("React", null));
-        requested.add(new Skill("Java", null));
-        requested.add(new Skill("JavaScript", null));
-        requested.add(new Skill("Python", null));
-        requested.add(new Skill("Numpy", null));
-
-        for (Skill skill : requested) {
-            Skill saved = getOrCreateSkill(skill);
-            if (!newDeveloper.getSkills().contains(saved)) {
-                newDeveloper.addSkill(saved);
-            }
+        // Every new developer starts with these skills (shared rows in the skills table).
+        for (String skillName : List.of("React", "Java", "JavaScript", "Python", "Numpy")) {
+            newDeveloper.addSkill(getOrCreateSkill(skillName));
         }
 
         try {
-            return developerRepository.save(newDeveloper);
+            // entity -> response DTO
+            return DeveloperResponse.from(developerRepository.save(newDeveloper));
         } catch (DataIntegrityViolationException e) {
             // two requests with the same email/phone raced past the pre-check
             return null;
         }
     }
 
-    // The entity still stores one "name" column, so join the two DTO fields.
-    private String fullName(CreateDeveloperRequest request) {
-        String first = request.getFirstName() == null ? "" : request.getFirstName().trim();
-        String last = request.getLastName() == null ? "" : request.getLastName().trim();
-        return (first + " " + last).trim();
-    }
-
-    private Skill getOrCreateSkill(Skill skill) {
-        return skillRepository.findByNameIgnoreCase(skill.getName())
-                .orElseGet(() -> skillRepository.save(skill));
+    // Reuse a skill that already exists (matched by name); create it only if it is new.
+    private Skill getOrCreateSkill(String name) {
+        return skillRepository.findByNameIgnoreCase(name)
+                .orElseGet(() -> skillRepository.save(new Skill(name, "General")));
     }
 
 }

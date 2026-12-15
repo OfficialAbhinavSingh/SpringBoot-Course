@@ -11,19 +11,19 @@ public interface ProjectService {
 
     public List<ProjectResponseDTO> getAllProjects();
 
-    // null when the project does not exist
+    // throws ResourceNotFoundException when the project does not exist
     public ProjectResponseDTO getProjectById(Long id);
 
     public List<ProjectResponseDTO> getProjectsBySkill(String skill);
 
     public List<ProjectResponseDTO> getProjectsByDeveloperId(Long id);
 
-    // null when the owner already has a project with the same title
+    // throws ResourceNotFoundException (owner missing) or DuplicateResourceException (same title for this owner)
     public ProjectResponseDTO createProject(CreateProjectRequestDTO request);
 
-    // null when the project does not exist
+    // throws ResourceNotFoundException when the project does not exist
     public ProjectResponseDTO replaceProject(Long id, UpdateProjectRequestDTO request);
 
-    // null when the project does not exist
+    // throws ResourceNotFoundException when the project does not exist
     public ProjectResponseDTO updateProject(Long id, PatchProjectRequestDTO request);
 }

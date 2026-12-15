@@ -4,16 +4,17 @@ import com.devconnect.DevConnect.dto.developer.CreateDeveloperRequestDTO;
 import com.devconnect.DevConnect.dto.developer.DeveloperResponseDTO;
 
 import java.util.List;
-import java.util.Optional;
 
 public interface DeveloperService {
 
     public List<DeveloperResponseDTO> getAllDevelopers();
 
-    public Optional<DeveloperResponseDTO> getDeveloperById(Long developerId);
+    // throws ResourceNotFoundException when the developer does not exist
+    public DeveloperResponseDTO getDeveloperById(Long developerId);
 
     public List<DeveloperResponseDTO> getDevelopersBySkill(String skill);
 
+    // throws DuplicateResourceException when the email or phone is already taken
     public DeveloperResponseDTO createDeveloper(
             CreateDeveloperRequestDTO createDeveloperRequestDTO);
 

@@ -4,6 +4,8 @@ import com.devconnect.DevConnect.dto.project.CreateProjectRequestDTO;
 import com.devconnect.DevConnect.dto.project.PatchProjectRequestDTO;
 import com.devconnect.DevConnect.dto.project.ProjectResponseDTO;
 import com.devconnect.DevConnect.dto.project.UpdateProjectRequestDTO;
+import com.devconnect.DevConnect.exception.DuplicateResourceException;
+import com.devconnect.DevConnect.exception.ResourceNotFoundException;
 import com.devconnect.DevConnect.model.Developer;
 import com.devconnect.DevConnect.model.Project;
 import com.devconnect.DevConnect.model.ProjectMember;
@@ -14,10 +16,8 @@ import com.devconnect.DevConnect.repository.ProjectMemberRepository;
 import com.devconnect.DevConnect.repository.ProjectRepository;
 import com.devconnect.DevConnect.repository.SkillRepository;
 import com.devconnect.DevConnect.service.ProjectService;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -53,7 +53,7 @@ public class ProjectServiceImpl implements ProjectService {
     @Override
     @Transactional(readOnly = true)
     public ProjectResponseDTO getProjectById(Long id) {
-        return projectRepository.findById(id).map(this::toResponse).orElse(null);
+        return toResponse(findProject(id));
     }
 
     @Override
@@ -72,13 +72,14 @@ public class ProjectServiceImpl implements ProjectService {
     public ProjectResponseDTO createProject(CreateProjectRequestDTO request) {
 
         Developer owner = developerRepository.findById(request.getOwnerId())
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Owner developer " + request.getOwnerId() + " does not exist"));
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Developer", "id", request.getOwnerId()));
 
-        // same title for the same owner -> controller returns 409
+        // same title for the same owner -> 409
         if (projectRepository.existsByProjectTitleIgnoreCaseAndOwner_DeveloperId(
                 request.getProjectTitle(), owner.getDeveloperId())) {
-            return null;
+            throw new DuplicateResourceException(
+                    "Project", "title", request.getProjectTitle());
         }
 
         // DTO -> entity: copy only the fields a client is allowed to set.
@@ -99,10 +100,7 @@ public class ProjectServiceImpl implements ProjectService {
 
     @Override
     public ProjectResponseDTO replaceProject(Long id, UpdateProjectRequestDTO request) {
-        Project project = projectRepository.findById(id).orElse(null);
-        if (project == null) {
-            return null;
-        }
+        Project project = findProject(id);
 
         // PUT replaces every editable field; id, owner and createdAt stay.
         project.setProjectTitle(request.getProjectTitle());
@@ -115,10 +113,7 @@ public class ProjectServiceImpl implements ProjectService {
 
     @Override
     public ProjectResponseDTO updateProject(Long id, PatchProjectRequestDTO request) {
-        Project project = projectRepository.findById(id).orElse(null);
-        if (project == null) {
-            return null;
-        }
+        Project project = findProject(id);
 
         // PATCH changes only the fields that were sent (not null).
         if (request.getProjectTitle() != null) {
@@ -138,6 +133,11 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     // ─── helpers ──────────────────────────────────────────────────
+
+    private Project findProject(Long id) {
+        return projectRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Project", "id", id));
+    }
 
     private ProjectResponseDTO toResponse(Project project) {
         return ProjectResponseDTO.from(project, projectMemberRepository.countByProject(project));

@@ -36,13 +36,8 @@ public class ProjectController {
 
     @GetMapping("/{id}")
     public ResponseEntity<ProjectResponseDTO> getProjectById(@PathVariable Long id) {
-        ProjectResponseDTO project = projectService.getProjectById(id);
-
-        if(project == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
-        }
-
-        return ResponseEntity.ok(project);
+        // missing id -> ResourceNotFoundException -> 404 from GlobalExceptionHandler
+        return ResponseEntity.ok(projectService.getProjectById(id));
     }
 
     @GetMapping("/search")
@@ -71,11 +66,8 @@ public class ProjectController {
     public ResponseEntity<ProjectResponseDTO> createProject(
             @Valid @RequestBody CreateProjectRequestDTO createProjectRequestDTO) {
 
+        // owner missing -> 404, same title for this owner -> 409 (both via GlobalExceptionHandler)
         ProjectResponseDTO newProject = projectService.createProject(createProjectRequestDTO);
-
-        if(newProject == null) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).build();
-        }
 
         return ResponseEntity.status(HttpStatus.CREATED).body(newProject);
     }
@@ -85,13 +77,7 @@ public class ProjectController {
             @PathVariable Long id,
             @Valid @RequestBody UpdateProjectRequestDTO updateProjectRequestDTO) {
 
-        ProjectResponseDTO updatedProject = projectService.replaceProject(id, updateProjectRequestDTO);
-
-        if(updatedProject == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
-        }
-
-        return ResponseEntity.ok(updatedProject);
+        return ResponseEntity.ok(projectService.replaceProject(id, updateProjectRequestDTO));
     }
 
     @PatchMapping("/{id}")
@@ -99,12 +85,6 @@ public class ProjectController {
             @PathVariable Long id,
             @Valid @RequestBody PatchProjectRequestDTO patchProjectRequestDTO) {
 
-        ProjectResponseDTO updatedProject = projectService.updateProject(id, patchProjectRequestDTO);
-
-        if(updatedProject == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
-        }
-
-        return ResponseEntity.ok(updatedProject);
+        return ResponseEntity.ok(projectService.updateProject(id, patchProjectRequestDTO));
     }
 }

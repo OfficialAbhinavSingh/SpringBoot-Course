@@ -1,90 +1,143 @@
 package com.devconnect.DevConnect.dto.developer;
 
 import com.devconnect.DevConnect.model.Developer;
-import com.devconnect.DevConnect.model.Skill;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
-/**
- * What the API RETURNS for a developer. The entity stays internal; this class is
- * the public contract. Skills are flattened to names, so the client never sees
- * Skill ids or the Skill -> developers back-reference.
- */
 public class DeveloperResponseDTO {
 
-    private Long developerId;
+    private Long id;
     private String name;
     private String email;
-    private String phoneNumber;
     private String bio;
-    private List<String> skills = new ArrayList<>();
-    private String linkedInURL;
-    private String gitHubURL;
+    private Double yearsOfExperience;
+    private String githubUrl;
+    private String linkedinUrl;
+    private List<String> skills;    // Flattened from Set<Skill> — client gets names only
+    private int activeProjectCount; // Computed field — not a column in the developer table
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
     public DeveloperResponseDTO() {}
 
-    // The one place where Developer (entity) -> DeveloperResponseDTO mapping lives.
     public static DeveloperResponseDTO from(Developer developer) {
         DeveloperResponseDTO response = new DeveloperResponseDTO();
-        response.developerId = developer.getDeveloperId();
+        response.id = developer.getDeveloperId();
         response.name = developer.getName();
         response.email = developer.getEmail();
-        response.phoneNumber = developer.getPhoneNumber();
         response.bio = developer.getBio();
-        response.linkedInURL = developer.getLinkedInURL();
-        response.gitHubURL = developer.getGitHubURL();
+        response.yearsOfExperience = developer.getYearsOfExperience();
+        response.githubUrl = developer.getGitHubURL();
+        response.linkedinUrl = developer.getLinkedInURL();
+
+        // Map the Set<Skill> to a List<String> of skill names
+        // The null check guards against lazy-loading scenarios where skills
+        // might not have been fetched from the database yet.
+        if (developer.getSkills() != null) {
+            response.skills = developer.getSkills()
+                    .stream()
+                    .map(skill -> skill.getName())
+                    .sorted()
+                    .collect(Collectors.toList());
+        } else {
+            response.skills = List.of();
+        }
+
+        response.activeProjectCount = developer.getActiveProjectCount();
+
         response.createdAt = developer.getCreatedAt();
         response.updatedAt = developer.getUpdatedAt();
 
-        if (developer.getSkills() != null) {
-            for (Skill skill : developer.getSkills()) {
-                response.skills.add(skill.getName());
-            }
-        }
         return response;
     }
 
-    public Long getDeveloperId() {
-        return developerId;
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
     }
 
     public String getName() {
         return name;
     }
 
+    public void setName(String name) {
+        this.name = name;
+    }
+
     public String getEmail() {
         return email;
     }
 
-    public String getPhoneNumber() {
-        return phoneNumber;
+    public void setEmail(String email) {
+        this.email = email;
     }
 
     public String getBio() {
         return bio;
     }
 
+    public void setBio(String bio) {
+        this.bio = bio;
+    }
+
+    public Double getYearsOfExperience() {
+        return yearsOfExperience;
+    }
+
+    public void setYearsOfExperience(Double yearsOfExperience) {
+        this.yearsOfExperience = yearsOfExperience;
+    }
+
+    public String getGithubUrl() {
+        return githubUrl;
+    }
+
+    public void setGithubUrl(String githubUrl) {
+        this.githubUrl = githubUrl;
+    }
+
+    public String getLinkedinUrl() {
+        return linkedinUrl;
+    }
+
+    public void setLinkedinUrl(String linkedinUrl) {
+        this.linkedinUrl = linkedinUrl;
+    }
+
     public List<String> getSkills() {
         return skills;
     }
 
-    public String getLinkedInURL() {
-        return linkedInURL;
+    public void setSkills(List<String> skills) {
+        this.skills = skills;
     }
 
-    public String getGitHubURL() {
-        return gitHubURL;
+    public int getActiveProjectCount() {
+        return activeProjectCount;
+    }
+
+    public void setActiveProjectCount(int activeProjectCount) {
+        this.activeProjectCount = activeProjectCount;
     }
 
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
 
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+
     public LocalDateTime getUpdatedAt() {
         return updatedAt;
+    }
+
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+        this.updatedAt = updatedAt;
     }
 }

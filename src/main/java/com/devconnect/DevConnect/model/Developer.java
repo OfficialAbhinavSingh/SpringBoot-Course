@@ -141,6 +141,15 @@ public class Developer {
         this.skills.addAll(skills);
     }
 
+    // replaces the whole skill list (used by PUT and by PATCH when skills are sent)
+    public void replaceSkills(List<Skill> newSkills) {
+        if(this.skills == null) {
+            this.skills = new ArrayList<>();
+        }
+        this.skills.clear();
+        this.skills.addAll(newSkills);
+    }
+
     public void addSkill(Skill skill) {
         if(this.skills == null) {
             this.skills = new ArrayList<>();

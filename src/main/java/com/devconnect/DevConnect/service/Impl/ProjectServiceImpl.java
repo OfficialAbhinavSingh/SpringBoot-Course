@@ -14,13 +14,11 @@ import com.devconnect.DevConnect.model.Skill;
 import com.devconnect.DevConnect.repository.DeveloperRepository;
 import com.devconnect.DevConnect.repository.ProjectMemberRepository;
 import com.devconnect.DevConnect.repository.ProjectRepository;
-import com.devconnect.DevConnect.repository.SkillRepository;
 import com.devconnect.DevConnect.service.ProjectService;
+import com.devconnect.DevConnect.service.SkillResolver;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
 
 // @Transactional keeps the Hibernate session open while we map entities to DTOs,
@@ -32,16 +30,16 @@ public class ProjectServiceImpl implements ProjectService {
     private final ProjectRepository projectRepository;
     private final ProjectMemberRepository projectMemberRepository;
     private final DeveloperRepository developerRepository;
-    private final SkillRepository skillRepository;
+    private final SkillResolver skillResolver;
 
     public ProjectServiceImpl(ProjectRepository projectRepository,
                               ProjectMemberRepository projectMemberRepository,
                               DeveloperRepository developerRepository,
-                              SkillRepository skillRepository) {
+                              SkillResolver skillResolver) {
         this.projectRepository = projectRepository;
         this.projectMemberRepository = projectMemberRepository;
         this.developerRepository = developerRepository;
-        this.skillRepository = skillRepository;
+        this.skillResolver = skillResolver;
     }
 
     @Override
@@ -65,6 +63,10 @@ public class ProjectServiceImpl implements ProjectService {
     @Override
     @Transactional(readOnly = true)
     public List<ProjectResponseDTO> getProjectsByDeveloperId(Long id) {
+        // unknown developer -> 404, so it is not confused with "developer has no projects"
+        if (!developerRepository.existsById(id)) {
+            throw new ResourceNotFoundException("Developer", "id", id);
+        }
         return toResponses(projectRepository.findAllForDeveloper(id));
     }
 
@@ -88,7 +90,7 @@ public class ProjectServiceImpl implements ProjectService {
         project.setDescription(request.getDescription());
         project.setGithubUrl(request.getGithubUrl());
         project.setOwner(owner);
-        project.setTechStack(toSkills(request.getSkills()));
+        project.setTechStack(skillResolver.resolve(request.getSkills()));
 
         Project saved = projectRepository.save(project);
 
@@ -101,6 +103,7 @@ public class ProjectServiceImpl implements ProjectService {
     @Override
     public ProjectResponseDTO replaceProject(Long id, UpdateProjectRequestDTO request) {
         Project project = findProject(id);
+        checkTitleFree(project, request.getProjectTitle());
 
         // PUT replaces every editable field; id, owner and createdAt stay.
         project.setProjectTitle(request.getProjectTitle());
@@ -114,6 +117,7 @@ public class ProjectServiceImpl implements ProjectService {
     @Override
     public ProjectResponseDTO updateProject(Long id, PatchProjectRequestDTO request) {
         Project project = findProject(id);
+        checkTitleFree(project, request.getProjectTitle());
 
         // PATCH changes only the fields that were sent (not null).
         if (request.getProjectTitle() != null) {
@@ -147,33 +151,23 @@ public class ProjectServiceImpl implements ProjectService {
         return projects.stream().map(this::toResponse).toList();
     }
 
+    // a new title must not clash with another project of the same owner (the project may keep its own)
+    private void checkTitleFree(Project project, String newTitle) {
+        if (newTitle != null && projectRepository
+                .existsByProjectTitleIgnoreCaseAndOwner_DeveloperIdAndProjectIdNot(
+                        newTitle, project.getOwner().getDeveloperId(), project.getProjectId())) {
+            throw new DuplicateResourceException("Project", "title", newTitle);
+        }
+    }
+
     // Project.setTechStack() only appends, so to REPLACE we clear the list first.
     private void replaceTechStack(Project project, List<String> skillNames) {
-        List<Skill> skills = toSkills(skillNames);
+        List<Skill> skills = skillResolver.resolve(skillNames);
         if (project.getTechStack() == null) {
             project.setTechStack(skills);
         } else {
             project.getTechStack().clear();
             project.getTechStack().addAll(skills);
         }
-    }
-
-    // skill names -> shared Skill rows (reuse by name, create when new), no duplicates
-    private List<Skill> toSkills(List<String> skillNames) {
-        List<Skill> skills = new ArrayList<>();
-        if (skillNames == null) {
-            return skills;
-        }
-        for (String name : new LinkedHashSet<>(skillNames)) {
-            if (name == null || name.isBlank()) {
-                continue;
-            }
-            Skill skill = skillRepository.findByNameIgnoreCase(name.trim())
-                    .orElseGet(() -> skillRepository.save(new Skill(name.trim(), "General")));
-            if (!skills.contains(skill)) {
-                skills.add(skill);
-            }
-        }
-        return skills;
     }
 }

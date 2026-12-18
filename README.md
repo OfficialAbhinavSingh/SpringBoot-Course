@@ -1,4 +1,86 @@
-# SpringBoot-Course: DevConnect
+# Lab 01: Complete the DevConnect API
+
+**Group A** (starter: `ayushsharmasst/DevConnect-2`). Both modules, **Developer** and **Project**, work from HTTP request to PostgreSQL and back, with DTOs at every controller boundary.
+
+## Setup
+
+Needs Java 17+ and PostgreSQL.
+
+```bash
+# 1. database (any Postgres works; this is a throwaway one)
+docker run -d --name devconnect-pg -e POSTGRES_USER=devconnect_a -e POSTGRES_PASSWORD=<choose-one> \
+  -e POSTGRES_DB=devconnecta -p 5432:5432 postgres:15-alpine
+
+# 2. run (no password is stored in the repo)
+export DB_PASSWORD=<same-password>
+# optional: DB_URL (default jdbc:postgresql://localhost:5432/devconnecta), DB_USERNAME (default devconnect_a)
+./mvnw spring-boot:run
+```
+
+The app starts on `http://localhost:8080`. Tables are created by Hibernate (`ddl-auto=update`). In an IDE, add `DB_PASSWORD` to the run configuration's environment variables.
+
+## Layers
+
+`controller` (HTTP in/out, DTOs only) -> `service` interface + `Impl` (DTO <-> entity mapping, rules) -> `repository` (JPA, entities only).
+Entities never leave the service layer. Skills are sent and returned as **names**; related records are IDs or flat summaries (`ownerId`, `ownerName`, `memberCount`), never nested entities.
+
+## Endpoints
+
+### Developer `/api/v1/developers`
+
+| Method | Path | Request DTO | Success | Errors |
+|---|---|---|---|---|
+| POST | `/` | `CreateDeveloperRequestDTO` | 201 `DeveloperResponseDTO` | 400 invalid, 409 email/phone exists |
+| GET | `/` | none | 200 list | 404 none exist |
+| GET | `/{id}` | none | 200 | 404 unknown id |
+| PUT | `/{id}` | `UpdateDeveloperRequestDTO` | 200 | 404, 409 email/phone belongs to another developer |
+| PATCH | `/{id}` | `PatchDeveloperRequestDTO` | 200 | 404, 409 as PUT |
+| GET | `/search?skill=Java` | none | 200 list (case-insensitive, no duplicates) | 404 no match |
+
+### Project `/api/v1/projects`
+
+| Method | Path | Request DTO | Success | Errors |
+|---|---|---|---|---|
+| POST | `/` | `CreateProjectRequestDTO` | 201 `ProjectResponseDTO`; owner is added as member with role OWNER | 404 owner unknown, 409 same title for this owner |
+| GET | `/` | none | 200 list | 404 none exist |
+| GET | `/{id}` | none | 200 | 404 unknown id |
+| PUT | `/{id}` | `UpdateProjectRequestDTO` | 200 | 404, 409 title clash with owner's other project |
+| PATCH | `/{id}` | `PatchProjectRequestDTO` | 200 | 404, 409 as PUT |
+| GET | `/search?skill=Java` | none | 200 list (case-insensitive, no duplicates) | 404 no match |
+| GET | `/developers/{id}` | none | 200 projects the developer **owns or is a member of**, no duplicates | 404 unknown developer, 404 no projects |
+
+Empty lists return 404 in every list endpoint (the starter's convention). Errors come back as `{status, error, message, path, timestamp}` (`ErrorResponseDTO`, via `GlobalExceptionHandler`).
+
+## DTO fields
+
+**Create/PUT developer:** `name`, `email`, `phoneNumber` (E.164, e.g. `+919876543210`), `bio`, `yearsOfExperience` (0-60) required; `githubUrl`, `linkedInUrl`, `skills` (list of names) optional.
+**Developer response:** `id`, `name`, `email`, `bio`, `yearsOfExperience`, `githubUrl`, `linkedinUrl`, `skills` (names), `activeProjectCount`, `createdAt`, `updatedAt`. `phoneNumber` is accepted but not returned.
+
+**Create project:** `projectTitle`, `description`, `ownerId` required; `githubUrl`, `skills` optional. **PUT project:** `projectTitle`, `description` required; `githubUrl`, `skills` optional. The owner cannot change.
+**Project response:** `projectId`, `projectTitle`, `description`, `githubUrl`, `ownerId`, `ownerName`, `skills` (names), `memberCount`, `createdAt`.
+
+`id` and `createdAt` are always server-controlled. `updatedAt` changes on every update.
+
+**PUT vs PATCH.** PUT replaces every editable field; optional fields left out (github/linkedin URL, skills) are cleared. PATCH changes only the fields sent. A field omitted **or sent as an explicit `null`** stays unchanged (null never clears a value). For `skills`: omitted/`null` = unchanged, a list (even `[]`) replaces all skills.
+
+## Checks performed
+
+Run on a fresh PostgreSQL 15 container, empty database, 2026-12-18. 36 requests in order (see `postman/DevConnect-Lab01.postman_collection.json`, all 36 passed):
+
+- Developer: create, duplicate email 409, list, get by id, unknown id 404, search skill match (any case) and no match 404, PUT (fields replaced, optional ones cleared), PUT with another developer's email 409, PATCH one field (others unchanged), PATCH with explicit null (unchanged), PATCH skills, PATCH with another developer's phone 409, unknown id 404 on PUT/PATCH.
+- Project: create (owner auto-added, `memberCount` 1), duplicate title 409, unknown owner 404, list, get by id, unknown id 404, search skill match and no match, projects by developer as owner, unknown developer 404, PUT, PUT/PATCH title clash 409, PATCH one field (others unchanged), PATCH with explicit null, unknown id 404.
+- Projects by developer as a **member** (not owner): added a `project_members` row for a second developer with SQL (there is no add-member endpoint yet); the project then appears once in that developer's list and `memberCount` is 2.
+- Persistence: stopped and restarted the app with the database still running; developers, projects, skills and member counts were identical. Rows also checked with `psql`.
+- Response JSON contains no entity fields (`members`, `projectsOwned`, `techStack`, `owner`).
+
+## Not done / limits
+
+- No endpoint to add or remove project members, or to delete a developer/project (not in the lab).
+- Only the owner is added as a member automatically; the member-not-owner check above used SQL.
+- `DevConnectApplicationTests.contextLoads` needs a running database, so run `./mvnw -DskipTests package` without one.
+- Bean Validation, `GlobalExceptionHandler` and custom exceptions go beyond what the lab requires; authentication and pagination are not implemented.
+
+## Course context
 
 Code and notes from the SST "Intro to Spring Boot" course. The course builds one project, **DevConnect**, a backend where students find teammates for hackathons based on their skills. The code grows lecture by lecture; each lecture is one commit and has a git tag (`lecture-01`, `lecture-02`, ...).
 
@@ -12,42 +94,3 @@ Code and notes from the SST "Intro to Spring Boot" course. The course builds one
 | 4 | 17 Nov | Relational Data and Persistent Profiles | full CRUD on `/api/v1/developers` with in-memory store, search by skill | [notes](notes/lecture-04-relational-data-and-persistent-profiles.md) |
 
 Upcoming: 23 Nov Modeling Projects, Skills, and Team Membership · 30 Nov Validation and Predictable API Errors · 1 Dec Finding Projects and Documenting the API
-
-## Homework: Project model
-
-Aligned with the teacher's repo (same names and routes). Same layering as developers (controller -> service interface -> `Impl`, in-memory store):
-
-- `model/Project.java` (`projectId`, `projectTitle`, `description`, `skills`, `ownerId`, `githubUrl`, `members`, `createdAt`)
-- `controller/ProjectController.java`
-- `service/ProjectService.java`, `service/Impl/ProjectServiceImpl.java`
-
-| Method | Endpoint | Behaviour |
-|---|---|---|
-| GET | `/api/v1/projects` | all projects (404 if none) |
-| GET | `/api/v1/projects/{id}` | one project (404 if missing) |
-| GET | `/api/v1/projects/search?skill=Java` | by skill, case-insensitive (404 if none) |
-| GET | `/api/v1/projects/developers/{id}` | projects the developer owns or is a member of (404 if none) |
-| POST | `/api/v1/projects` | create (201; 409 if same title + owner exists) |
-| PUT | `/api/v1/projects/{id}` | replace (404 if missing) |
-| PATCH | `/api/v1/projects/{id}` | update only the fields sent (404 if missing) |
-
-```bash
-P=localhost:8080/api/v1/projects
-curl -X POST $P -H 'Content-Type: application/json' \
-  -d '{"projectTitle":"Hackathon Matcher","description":"Find teammates by skill","ownerId":1,"skills":["Java","Spring Boot"],"githubUrl":"https://github.com/x/y","members":[2]}'
-curl $P
-curl "$P/search?skill=java"
-curl $P/1
-curl $P/developers/1
-curl -X PATCH $P/1 -H 'Content-Type: application/json' -d '{"skills":["Java","Spring Boot","React"]}'
-```
-
-## Run
-
-Needs Java 17+.
-
-```bash
-./mvnw spring-boot:run
-```
-
-The app starts on `http://localhost:8080`.

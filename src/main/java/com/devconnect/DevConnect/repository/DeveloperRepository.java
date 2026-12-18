@@ -35,6 +35,13 @@ public interface DeveloperRepository extends JpaRepository<Developer, Long> {
      */
     Optional<Developer> findByEmail(String email);
 
+
+    /**
+     * Derived query: SELECT * FROM developers WHERE phone_number = ?
+     * Spring parses: findBy → WHERE, Email → email column
+     */
+    Optional<Developer> findByPhoneNumber(String phoneNumber);
+
     /**
     * SELECT COUNT(*) FROM developers WHERE email = ? OR phone_number = ?
      */

@@ -1,5 +1,6 @@
 package com.devconnect.DevConnect.controller;
 
+import com.devconnect.DevConnect.dto.PageResponseDTO;
 import com.devconnect.DevConnect.dto.developer.CreateDeveloperRequestDTO;
 import com.devconnect.DevConnect.dto.developer.DeveloperResponseDTO;
 import com.devconnect.DevConnect.model.Developer;
@@ -23,25 +24,19 @@ public class DeveloperController {
     }
 
     @GetMapping
-    public ResponseEntity<List<Developer>> getDevelopers() {
-        List<Developer> allDevelopers = developerService.getAllDevelopers();
-
-        if(allDevelopers == null || allDevelopers.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        }
-
-        return ResponseEntity.ok(allDevelopers);
+    public ResponseEntity<PageResponseDTO<DeveloperResponseDTO>> getDevelopers(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(defaultValue = "name") String sortBy,
+            @RequestParam(defaultValue = "asc") String order
+    ) {
+        PageResponseDTO<DeveloperResponseDTO> pageResponse = developerService.getAllDevelopers(
+                page, size, sortBy, order);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Developer> getDeveloperById(@PathVariable Long id) {
-        Optional<Developer> developer = developerService.getDeveloperById(id);
-
-        if(developer.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        }
-
-        return ResponseEntity.ok(developer.get());
+    public ResponseEntity<DeveloperResponseDTO> getDeveloperById(@PathVariable Long id) {
+        return ResponseEntity.ok(developerService.getDeveloperById(id));
     }
 
     @GetMapping("/search")
@@ -63,10 +58,6 @@ public class DeveloperController {
             @Valid @RequestBody CreateDeveloperRequestDTO createDeveloperRequestDTO) {
 
         DeveloperResponseDTO response = developerService.createDeveloper(createDeveloperRequestDTO);
-
-        if(response == null) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).build();
-        }
 
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }

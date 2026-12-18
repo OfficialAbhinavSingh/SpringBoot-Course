@@ -30,7 +30,18 @@ add("Dev: create Asha", "POST", "/developers", ASHA, 201,
     lambda j: j["id"] == 1 and j["skills"] == ["Java", "Spring Boot"] and "createdAt" in j, "201, id 1, skills as names")
 add("Dev: create Ravi", "POST", "/developers", RAVI, 201, lambda j: j["id"] == 2)
 add("Dev: duplicate email on create", "POST", "/developers", dict(ASHA, phoneNumber="+919876511111"), 409, None, "409 conflict")
-add("Dev: list all", "GET", "/developers", None, 200, lambda j: len(j) == 2 and no_entity_leak(j), "2 developers, no entity fields")
+add("Dev: list (page 0, defaults)", "GET", "/developers", None, 200,
+    lambda j: j["totalElements"] == 2 and len(j["content"]) == 2 and j["page"] == 0 and j["size"] == 20
+    and j["first"] and j["last"] and not j["empty"] and no_entity_leak(j["content"]), "page wrapper, 2 developers, no entity fields")
+add("Dev: list page 1, size 1, sort email desc", "GET", "/developers?page=1&size=1&sortBy=email&order=desc", None, 200,
+    lambda j: [d["id"] for d in j["content"]] == [1] and j["totalPages"] == 2 and j["last"] and not j["first"],
+    "second page holds Asha (ravi@ sorts first when desc)")
+add("Dev: list page past the end", "GET", "/developers?page=5", None, 200,
+    lambda j: j["empty"] and j["content"] == [] and j["totalElements"] == 2, "200 with empty page")
+add("Dev: list size 0 rejected", "GET", "/developers?size=0", None, 400, None, "400 bad size")
+add("Dev: list unknown sortBy rejected", "GET", "/developers?sortBy=password", None, 400, None, "400, columns not probeable")
+add("Dev: list bad order rejected", "GET", "/developers?order=sideways", None, 400)
+add("Dev: non-numeric id", "GET", "/developers/abc", None, 400, None, "400, no internals leaked")
 add("Dev: get by id", "GET", "/developers/1", None, 200, lambda j: j["email"] == "asha@example.com")
 add("Dev: unknown id", "GET", "/developers/999", None, 404, None, "404 for unknown id")
 add("Dev: search skill (match, case-insensitive)", "GET", "/developers/search?skill=java", None, 200,

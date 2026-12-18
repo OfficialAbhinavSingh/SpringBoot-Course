@@ -31,7 +31,7 @@ Entities never leave the service layer. Skills are sent and returned as **names*
 | Method | Path | Request DTO | Success | Errors |
 |---|---|---|---|---|
 | POST | `/` | `CreateDeveloperRequestDTO` | 201 `DeveloperResponseDTO` | 400 invalid, 409 email/phone exists |
-| GET | `/` | none | 200 list | 404 none exist |
+| GET | `/?page=0&size=20&sortBy=name&order=asc` | none | 200 `PageResponseDTO<DeveloperResponseDTO>` (empty page is still 200) | 400 bad page/size/sortBy/order |
 | GET | `/{id}` | none | 200 | 404 unknown id |
 | PUT | `/{id}` | `UpdateDeveloperRequestDTO` | 200 | 404, 409 email/phone belongs to another developer |
 | PATCH | `/{id}` | `PatchDeveloperRequestDTO` | 200 | 404, 409 as PUT |
@@ -49,7 +49,15 @@ Entities never leave the service layer. Skills are sent and returned as **names*
 | GET | `/search?skill=Java` | none | 200 list (case-insensitive, no duplicates) | 404 no match |
 | GET | `/developers/{id}` | none | 200 projects the developer **owns or is a member of**, no duplicates | 404 unknown developer, 404 no projects |
 
-Empty lists return 404 in every list endpoint (the starter's convention). Errors come back as `{status, error, message, path, timestamp}` (`ErrorResponseDTO`, via `GlobalExceptionHandler`).
+The search endpoints and the project list return 404 when nothing is found (the starter's convention); the paginated developer list returns 200 with an empty page. Errors come back as `{status, error, message, path, timestamp}` (`ErrorResponseDTO`, via `GlobalExceptionHandler`).
+
+### Pagination (`GET /api/v1/developers`)
+
+`page` (0-indexed, default 0), `size` (1-100, default 20), `sortBy` (`name`, `email`, `yearsOfExperience`, `createdAt`, `developerId`; default `name`), `order` (`asc`/`desc`, default `asc`). Anything else is a 400. The response is `{content, page, size, totalElements, totalPages, first, last, empty}`. The service builds `PageRequest.of(page, size, sort)`, calls `developerRepository.findAll(pageable)` and maps the `Page<Developer>` to DTOs; skills are loaded in batches (`default_batch_fetch_size`).
+
+### Errors
+
+All errors are `{status, error, message, path, timestamp}` (plus `errors` for field validation) from `exception/handler/GlobalExceptionHandler`. Stack traces, SQL, table/constraint names and hostnames are never returned (they tell an attacker about the database); they are logged server-side instead.
 
 ## DTO fields
 
@@ -65,9 +73,9 @@ Empty lists return 404 in every list endpoint (the starter's convention). Errors
 
 ## Checks performed
 
-Run on a fresh PostgreSQL 15 container, empty database, 2026-12-18. 36 requests in order (see `postman/DevConnect-Lab01.postman_collection.json`, all 36 passed):
+Run on a fresh PostgreSQL 15 container, empty database, 2026-12-18. 42 requests in order (see `postman/DevConnect-Lab01.postman_collection.json`, all 42 passed):
 
-- Developer: create, duplicate email 409, list, get by id, unknown id 404, search skill match (any case) and no match 404, PUT (fields replaced, optional ones cleared), PUT with another developer's email 409, PATCH one field (others unchanged), PATCH with explicit null (unchanged), PATCH skills, PATCH with another developer's phone 409, unknown id 404 on PUT/PATCH.
+- Developer: create, duplicate email 409, paginated list (defaults, page/size/sort, page past the end, bad size/sortBy/order 400), get by id, non-numeric id 400, unknown id 404, search skill match (any case) and no match 404, PUT (fields replaced, optional ones cleared), PUT with another developer's email 409, PATCH one field (others unchanged), PATCH with explicit null (unchanged), PATCH skills, PATCH with another developer's phone 409, unknown id 404 on PUT/PATCH.
 - Project: create (owner auto-added, `memberCount` 1), duplicate title 409, unknown owner 404, list, get by id, unknown id 404, search skill match and no match, projects by developer as owner, unknown developer 404, PUT, PUT/PATCH title clash 409, PATCH one field (others unchanged), PATCH with explicit null, unknown id 404.
 - Projects by developer as a **member** (not owner): added a `project_members` row for a second developer with SQL (there is no add-member endpoint yet); the project then appears once in that developer's list and `memberCount` is 2.
 - Persistence: stopped and restarted the app with the database still running; developers, projects, skills and member counts were identical. Rows also checked with `psql`.

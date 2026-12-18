@@ -1,5 +1,6 @@
 package com.devconnect.DevConnect.controller;
 
+import com.devconnect.DevConnect.dto.PageResponseDTO;
 import com.devconnect.DevConnect.dto.developer.CreateDeveloperRequestDTO;
 import com.devconnect.DevConnect.dto.developer.DeveloperResponseDTO;
 import com.devconnect.DevConnect.dto.developer.PatchDeveloperRequestDTO;
@@ -22,15 +23,16 @@ public class DeveloperController {
         this.developerService = developerService;
     }
 
+    // GET /api/v1/developers?page=0&size=20&sortBy=name&order=asc
+    // An empty page is still 200 with content [] and empty=true (the list itself is not "missing").
     @GetMapping
-    public ResponseEntity<List<DeveloperResponseDTO>> getDevelopers() {
-        List<DeveloperResponseDTO> allDevelopers = developerService.getAllDevelopers();
+    public ResponseEntity<PageResponseDTO<DeveloperResponseDTO>> getDevelopers(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(defaultValue = "name") String sortBy,
+            @RequestParam(defaultValue = "asc") String order) {
 
-        if(allDevelopers == null || allDevelopers.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        }
-
-        return ResponseEntity.ok(allDevelopers);
+        return ResponseEntity.ok(developerService.getAllDevelopers(page, size, sortBy, order));
     }
 
     // A missing id makes the service throw ResourceNotFoundException -> GlobalExceptionHandler -> 404

@@ -1,5 +1,6 @@
 package com.devconnect.DevConnect.service.Impl;
 
+import com.devconnect.DevConnect.dto.PageResponseDTO;
 import com.devconnect.DevConnect.dto.developer.CreateDeveloperRequestDTO;
 import com.devconnect.DevConnect.dto.developer.DeveloperResponseDTO;
 import com.devconnect.DevConnect.dto.developer.PatchDeveloperRequestDTO;
@@ -11,10 +12,15 @@ import com.devconnect.DevConnect.repository.DeveloperRepository;
 import com.devconnect.DevConnect.service.DeveloperService;
 import com.devconnect.DevConnect.service.SkillResolver;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Set;
 
 // @Transactional keeps the Hibernate session open while we map entities to DTOs,
 // so lazy collections (skills, projectsOwned) can be read without a LazyInitializationException.
@@ -31,13 +37,38 @@ public class DeveloperServiceImpl implements DeveloperService {
         this.skillResolver = skillResolver;
     }
 
+    // Only these fields may be sorted on: an unknown name would make Spring Data throw
+    // PropertyReferenceException (a 500), and we do not want clients probing our columns.
+    private static final Set<String> SORTABLE_FIELDS =
+            Set.of("name", "email", "yearsOfExperience", "createdAt", "developerId");
+    private static final int MAX_PAGE_SIZE = 100;
+
     @Override
     @Transactional(readOnly = true)
-    public List<DeveloperResponseDTO> getAllDevelopers() {
-        // JOIN FETCH: developers and their skills in one query (avoids N+1)
-        return developerRepository.findAllWithSkills().stream()
-                .map(DeveloperResponseDTO::from)
-                .toList();
+    public PageResponseDTO<DeveloperResponseDTO> getAllDevelopers(
+            int page, int size, String sortBy, String order) {
+
+        if (page < 0) {
+            throw new IllegalArgumentException("page must be 0 or more");
+        }
+        if (size < 1 || size > MAX_PAGE_SIZE) {
+            throw new IllegalArgumentException("size must be between 1 and " + MAX_PAGE_SIZE);
+        }
+        if (!SORTABLE_FIELDS.contains(sortBy)) {
+            throw new IllegalArgumentException("sortBy must be one of " + SORTABLE_FIELDS);
+        }
+        if (!order.equalsIgnoreCase("asc") && !order.equalsIgnoreCase("desc")) {
+            throw new IllegalArgumentException("order must be asc or desc");
+        }
+
+        Sort sort = order.equalsIgnoreCase("asc") ? Sort.by(sortBy).ascending() : Sort.by(sortBy).descending();
+        Pageable pageable = PageRequest.of(page, size, sort);
+
+        // SELECT ... ORDER BY ? OFFSET page*size LIMIT size (+ one COUNT query for totalElements).
+        // Skills are lazy; default_batch_fetch_size loads them for the whole page in one extra query.
+        Page<Developer> developerPage = developerRepository.findAll(pageable);
+
+        return PageResponseDTO.from(developerPage.map(DeveloperResponseDTO::from));
     }
 
     @Override

@@ -135,7 +135,7 @@
       ]
     },
     {
-      "name": "Dev: list all",
+      "name": "Dev: list (page 0, defaults)",
       "request": {
         "method": "GET",
         "header": [
@@ -160,7 +160,242 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('status is 200' + (\" - 2 developers, no entity fields\"), function () { pm.response.to.have.status(200); });"
+              "pm.test('status is 200' + (\" - page wrapper, 2 developers, no entity fields\"), function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dev: list page 1, size 1, sort email desc",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/developers?page=1&size=1&sortBy=email&order=desc",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "developers"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "1"
+            },
+            {
+              "key": "size",
+              "value": "1"
+            },
+            {
+              "key": "sortBy",
+              "value": "email"
+            },
+            {
+              "key": "order",
+              "value": "desc"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200' + (\" - second page holds Asha (ravi@ sorts first when desc)\"), function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dev: list page past the end",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/developers?page=5",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "developers"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "5"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200' + (\" - 200 with empty page\"), function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dev: list size 0 rejected",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/developers?size=0",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "developers"
+          ],
+          "query": [
+            {
+              "key": "size",
+              "value": "0"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 400' + (\" - 400 bad size\"), function () { pm.response.to.have.status(400); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dev: list unknown sortBy rejected",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/developers?sortBy=password",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "developers"
+          ],
+          "query": [
+            {
+              "key": "sortBy",
+              "value": "password"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 400' + (\" - 400, columns not probeable\"), function () { pm.response.to.have.status(400); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dev: list bad order rejected",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/developers?order=sideways",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "developers"
+          ],
+          "query": [
+            {
+              "key": "order",
+              "value": "sideways"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 400' + (''), function () { pm.response.to.have.status(400); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dev: non-numeric id",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/developers/abc",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "developers",
+            "abc"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 400' + (\" - 400, no internals leaked\"), function () { pm.response.to.have.status(400); });"
             ]
           }
         }
